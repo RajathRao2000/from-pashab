@@ -76,6 +76,16 @@ header .wrap{gap:4px}.hero{padding:15px 0 9px;gap:5px}.hero p{font-size:13px}.sc
  .stop label>span{min-width:0}
 }
 
+
+.clockLine{display:flex;align-items:flex-start;gap:6px;color:var(--ink);font-size:13px;font-weight:600;line-height:1.45;margin:4px 0 2px;font-variant-numeric:tabular-nums}
+.clockLine svg{flex:none;margin-top:2px}
+.stop .clockLine{font-size:14px;line-height:1.45;font-weight:680;margin-top:5px}
+.stop .schedule{display:block;padding:6px 9px;margin:6px 0 7px;border-radius:8px;background:#f4f1ff}
+.stop .schedule .clockLine{margin:0}
+.stop .schedule small{margin:3px 0 0;color:#4c446a}
+.stop .schedule .closure{color:#912d44;font-weight:600}
+.inner .rates .howtime{display:block;font-size:13px;color:#483a86;margin:2px 0 3px}
+.inner .links a{overflow-wrap:anywhere}
 </style></head>
 <body>
 <header><div class="wrap"><div class="brand row"><svg viewBox="0 0 72 46" aria-hidden="true"><circle cx="48" cy="16" r="12" fill="#ffad66"/><path fill="#211b48" stroke="#fff5ec" stroke-width="3" d="M2 37 22 10 38 30 48 20 69 38Z"/><path d="M18 17 24 19 27 16M4 43H67" fill="none" stroke="#fff5ec" stroke-width="2"/></svg><span>WEEKEND ATLAS</span></div><nav class="row"><button onclick="page(0)" class="on">Explore</button><button onclick="page(1)">Plan</button><button onclick="page(2)">Backup</button></nav></div></header>
@@ -174,9 +184,28 @@ function admission(f){
  const title=f.label||{F:'Free entry',D:'Free general darshan',T:'Paid entry',V:'Check fee',X:'Food at cost'}[f.type];
  return '<small class="admission '+f.type+'"><b>'+title+'</b>'+(f.note?' · '+f.note:'')+'</small>'
 }
+function clockLine(label){
+ return '<span class="clockLine"><svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><circle cx="8" cy="8" r="6.5"/><path d="M8 4v4l3 1.8"/></svg><span>'+label+'</span></span>'
+}
+function listHours(d){
+ const h=d.hours[0];
+ const exceptions={11:'Hours vary by day',24:'Multiple darshan sessions',52:'Seasonal safari slots',53:'Closed Mon · shorter hours Sun',62:'Three darshan sessions',73:'Darshan hours vary by day'};
+ const label=exceptions[d.i]||h.time;
+ return clockLine((d.hours.length>1?'First stop · ':'')+label)
+}
+function showHours(h){
+ const warning=/^Closed|^Darshan closed/.test(h.note);
+ return '<span class="schedule">'+clockLine(h.time)+(h.note?'<small'+(warning?' class="closure"':'')+'>'+h.note+'</small>':'')+'</span>'
+}
 function referenceLinks(d){
- let a=d.fees.flatMap((f,j)=>f.urls.map(url=>A(url,'Stop '+(j+1)+' · '+new URL(url).hostname.replace(/^www\./,''))));
- return a.length?'<details><summary>Fees, facilities and sources</summary><div class="links row">'+a.join('')+'</div></details>':''
+ const a=d.fees.flatMap((f,j)=>{
+  const hours=d.hours[j].url;
+  const prefix=d.stops.length>1?'Stop '+(j+1)+' · ':'';
+  const refs=f.urls.filter(url=>url!==hours).map(url=>A(url,prefix+new URL(url).hostname.replace(/^www\./,'')));
+  if(hours)refs.unshift(A(hours,prefix+'Hours · '+new URL(hours).hostname.replace(/^www\./,'')));
+  return refs
+ });
+ return a.length?'<details><summary>Hours, fees and sources</summary><div class="links row">'+a.join('')+'</div></details>':''
 }
 function entryNotice(d){
  if(d.i!==50||Date.now()>=Date.parse('2027-02-01T00:00:00+05:30'))return '';
@@ -288,6 +317,13 @@ const D=[
     "tags": "bpr",
     "tip": "Bring a paperback for a cool weekday morning. Take a bench on the public trail if one is free. Keep the birding area quiet."
    }
+  ],
+  "hours": [
+   {
+    "time": "6–11 am · 4–6 pm",
+    "note": "Some listings give 6:30 pm for the evening gate. Aim to finish by 6.",
+    "url": "https://www.thenatureedition.com/post/field-notes-pashan-lake-pune-birdwatching"
+   }
   ]
  },
  {
@@ -350,6 +386,18 @@ const D=[
     "tags": "p",
     "tip": "Pause for a few quiet minutes outside the shrine, keeping the entrance clear."
    }
+  ],
+  "hours": [
+   {
+    "time": "About 5:30 am–6:30 pm",
+    "note": "Biodiversity park hours. Trail access depends on the entrance. Stay in daylight.",
+    "url": "https://www.holidify.com/places/pune/baner-pashan-biodiversity-park-sightseeing-125046.html"
+   },
+   {
+    "time": "6 am–8 pm",
+    "note": "Use the hill path only during posted access hours.",
+    "url": "https://www.trip.com/travel-guide/attraction/pune/shri-kshetra-baneshwar-devsthan-pune-141755706"
+   }
   ]
  },
  {
@@ -372,7 +420,7 @@ const D=[
    "Kasba Ganpati Mandir",
    "Dagdusheth Halwai Ganpati Temple"
   ],
-  "plan": "Start around 9 am at Delhi Darwaza. Trace the palace foundations, see the reconstructed Lal Mahal and walk through Kasba Peth to the two shrines. Allow extra time for queues.",
+  "plan": "Start around 9:30 am at Delhi Darwaza. Trace the palace foundations, see the reconstructed Lal Mahal and walk through Kasba Peth to the two shrines. Allow extra time for queues.",
   "r": [
    "University Road → Shivajinagar → signed parking near the old city. Walk the loop.",
    "145 → Ma.Na.Pa Dengle Pul. Walk across to Shaniwar Wada. Return from the PMC area after checking the stop for Sutarwadi.",
@@ -429,6 +477,28 @@ const D=[
    null,
    null,
    null
+  ],
+  "hours": [
+   {
+    "time": "About 9:30 am–5 pm",
+    "note": "Gate listings vary by 30 minutes. Arrive well before closing.",
+    "url": "https://heypune.in/places-to-visit-in-pune/shaniwar-wada/"
+   },
+   {
+    "time": "About 9 am–6 pm",
+    "note": "Some listings show a break from 1–4 pm. Morning is the safer choice.",
+    "url": "https://heypune.in/places-to-visit-in-pune/lal-mahal/"
+   },
+   {
+    "time": "6 am–10:30 pm",
+    "note": "Darshan can pause in the afternoon until 4 pm.",
+    "url": "https://heypune.in/places-to-visit-in-pune/kasba-ganpati/"
+   },
+   {
+    "time": "5:30 am–11 pm",
+    "note": "Festival schedules can change.",
+    "url": "https://www.dagdushethganpati.com/temple-schedule"
+   }
   ]
  },
  {
@@ -480,6 +550,18 @@ const D=[
   "features": [
    null,
    null
+  ],
+  "hours": [
+   {
+    "time": "8 am–11:15 pm",
+    "note": "Allow for an earlier last order.",
+    "url": "https://www.district.in/dining/pune/cafe-goodluck-deccan-gymkhana"
+   },
+   {
+    "time": "7 am–11 pm",
+    "note": "Allow time for a queue.",
+    "url": "https://www.district.in/dining/pune/vaishali-fc-road"
+   }
   ]
  },
  {
@@ -525,6 +607,13 @@ const D=[
    {
     "tags": "bp",
     "tip": "Try the tree-lined approach on a weekday morning. Leave time for a quiet walk back."
+   }
+  ],
+  "hours": [
+   {
+    "time": "Mon–Fri 5–8 am · 5:15–7 pm",
+    "note": "Sat–Sun 5 am–7 pm at the ARAI entrance. Other trails can differ.",
+    "url": "https://heypune.in/places-to-visit-in-pune/vetal-tekdi/"
    }
   ]
  },
@@ -597,6 +686,23 @@ const D=[
     "tags": "b",
     "tip": ""
    }
+  ],
+  "hours": [
+   {
+    "time": "About 6 am–8 pm",
+    "note": "Stall hours vary. Go early for produce.",
+    "url": "https://punetourism.co.in/mahatma-phule-market-pune"
+   },
+   {
+    "time": "7 am–8:30 pm",
+    "note": "Temple hours. The surrounding shops open later.",
+    "url": "https://www.poojat.com/Shri-Ram-Mandir-Tulsibaug-Pune"
+   },
+   {
+    "time": "10 am–5 pm",
+    "note": "Closed Mondays and public holidays. Check for a midday break before going inside.",
+    "url": "https://www.incredibleindia.gov.in/en/maharashtra/pune/vishrambaug-wada"
+   }
   ]
  },
  {
@@ -656,6 +762,18 @@ const D=[
    {
     "tags": "p",
     "tip": "A short contemplative stop outside worship times."
+   }
+  ],
+  "hours": [
+   {
+    "time": "About 8:30 am–5:30 pm",
+    "note": "Cave visiting hours. Temple access may extend later.",
+    "url": "https://heypune.in/places-to-visit-in-pune/pataleshwar-cave-temple/"
+   },
+   {
+    "time": "6 am–1 pm · 4–9 pm",
+    "note": "",
+    "url": "https://templesindia.org/temple/jangli-maharaj-mandir-pune"
    }
   ]
  },
@@ -720,6 +838,18 @@ const D=[
     "tags": "bp",
     "tip": "A slow garden walk works best early on a weekday. Evenings can be busy."
    }
+  ],
+  "hours": [
+   {
+    "time": "About 5 am–8 pm",
+    "note": "Hill access. For the temple, aim for 8 am–5 pm and confirm ritual breaks.",
+    "url": "https://heypune.in/places-to-visit-in-pune/parvati-hill/"
+   },
+   {
+    "time": "Temple 6 am–10 pm",
+    "note": "Garden 6–11 am and 4–8:30 pm. Check midday access to the shrine.",
+    "url": "https://www.punekarnews.in/sarasbaug-where-pune-finds-faith-food-and-family-time-under-one-sky/"
+   }
   ]
  },
  {
@@ -777,6 +907,18 @@ const D=[
     "tip": "Try a weekday outside the main aarti times for a short pause."
    },
    null
+  ],
+  "hours": [
+   {
+    "time": "5:30 am–7 pm",
+    "note": "Confirm evening darshan locally.",
+    "url": "https://poojat.com/Someshwar-Temple-Pune"
+   },
+   {
+    "time": "10 am–8:30 pm",
+    "note": "",
+    "url": "https://www.tripadvisor.in/Attraction_Review-g297654-d8549338-Reviews-Gram_Sanskruti_Udyan_Village_Park-Pune_Pune_District_Maharashtra.html"
+   }
   ]
  },
  {
@@ -825,6 +967,13 @@ const D=[
    {
     "tags": "b",
     "tip": ""
+   }
+  ],
+  "hours": [
+   {
+    "time": "About 6 am–9 pm",
+    "note": "Navratri hours and queues differ.",
+    "url": "https://heypune.in/places-to-visit-in-pune/chaturshringi-temple/"
    }
   ]
  },
@@ -881,6 +1030,18 @@ const D=[
   "features": [
    null,
    null
+  ],
+  "hours": [
+   {
+    "time": "Mon–Wed and Fri 9 am–5 pm",
+    "note": "Thu 9 am–1 pm. Sat 9 am–4 pm and 5–8 pm. Sun 5–8 pm only. Lunch break 1–1:30 pm. Shows every half hour.",
+    "url": "https://minirailways.com/pune-museum/"
+   },
+   {
+    "time": "10 am–6 pm",
+    "note": "Confirm public entry at the working fire station.",
+    "url": "https://culture.gov.in/files/inline-documents/Directory_of_Indian_Museums_080620231.pdf#page=384"
+   }
   ]
  },
  {
@@ -927,6 +1088,13 @@ const D=[
   "temple": false,
   "features": [
    null
+  ],
+  "hours": [
+   {
+    "time": "10 am–5:30 pm",
+    "note": "Open daily.",
+    "url": "https://rajakelkarmuseum.org/plan-a-visit-2"
+   }
   ]
  },
  {
@@ -981,6 +1149,18 @@ const D=[
   "features": [
    null,
    null
+  ],
+  "hours": [
+   {
+    "time": "10:30 am–5:30 pm · Closed Mon",
+    "note": "",
+    "url": "https://www.bharatibiz.com/en/mahatma-phule-wada-099210-20803"
+   },
+   {
+    "time": "9 am–5 pm",
+    "note": "Confirm access to the museum rooms separately.",
+    "url": "https://dotryvisit.com/pune/p/nana-wada-r57a"
+   }
   ]
  },
  {
@@ -1037,6 +1217,18 @@ const D=[
   "features": [
    null,
    null
+  ],
+  "hours": [
+   {
+    "time": "10 am–1 pm · 3–6 pm",
+    "note": "Museum sessions. The courtyard may have longer hours.",
+    "url": ""
+   },
+   {
+    "time": "9 am–5 pm",
+    "note": "Closed Wednesdays according to the museum directory. Confirm before travelling.",
+    "url": "https://www.culture.gov.in/files/inline-documents/Directory_of_Indian_Museums_080620231.pdf#page=371"
+   }
   ]
  },
  {
@@ -1085,6 +1277,13 @@ const D=[
     "tags": "bp",
     "tip": "Take a slow circuit past the bridges and streams in the morning session. Plan for a walk, as seating and lawn access can be limited."
    }
+  ],
+  "hours": [
+   {
+    "time": "About 6–10:30 am · 4–8 pm",
+    "note": "Some listings end each session 30 minutes earlier. Check the gate board.",
+    "url": "https://pune-okayamafriendshipgarden.com/contact/"
+   }
   ]
  },
  {
@@ -1131,6 +1330,13 @@ const D=[
     "tags": "bp",
     "tip": "Try a shaded forest walk during the morning gate session. Keep to the marked trail."
    }
+  ],
+  "hours": [
+   {
+    "time": "About 5–10 am · 4:30–7 pm",
+    "note": "Forest gate sessions can change seasonally.",
+    "url": "https://pune.pronit.in/hidden-gems/taljai-hill/"
+   }
   ]
  },
  {
@@ -1150,7 +1356,7 @@ const D=[
    "Rajiv Gandhi Zoological Park Katraj",
    "Katraj Lake Pune"
   ],
-  "plan": "Give the reptile section and long zoo paths a full morning. Look over the lake from permitted paths. Check the weekly closure before planning a Wednesday.",
+  "plan": "Give the reptile section and long zoo paths a full morning. Look over the lake from permitted paths. The zoo closes on Wednesdays.",
   "r": [
    "Bavdhan → permitted NH48 service roads → Katraj. Use visitor parking.",
    "145 → Ma.Na.Pa. Change for a Katraj bus via Swargate and ask for the zoo stop.",
@@ -1164,7 +1370,7 @@ const D=[
    "Large enclosures and a snake park make this a long walking circuit.",
    "The lake forms a broad backdrop to the zoo grounds."
   ],
-  "prep": "Check the weekly closure. Wear walking shoes and allow a couple of hours inside.",
+  "prep": "Wear walking shoes and allow a couple of hours inside.",
   "famous": true,
   "fees": [
    {
@@ -1184,6 +1390,18 @@ const D=[
   "features": [
    null,
    null
+  ],
+  "hours": [
+   {
+    "time": "9:30 am–5 pm · Closed Wed",
+    "note": "16 Jun–31 Mar gates close at 6 pm. From 1 Apr–15 Jun entry runs until 5:30 pm and gates close at 6:30 pm.",
+    "url": "https://punezoo.in/contact-us/"
+   },
+   {
+    "time": "6–11 am · 4–9 pm",
+    "note": "Lake garden hours. Paths inside the zoo follow zoo hours.",
+    "url": "https://www.top-rated.online/cities/Pune/place/p/2249981/Nanasaheb%2BPeshwe%2BKatraj%2BLake"
+   }
   ]
  },
  {
@@ -1230,6 +1448,13 @@ const D=[
   "temple": false,
   "features": [
    null
+  ],
+  "hours": [
+   {
+    "time": "9:30 am–5 pm",
+    "note": "Book a timed entry and check the final show.",
+    "url": "https://www.shivsrushti.com/visitus"
+   }
   ]
  },
  {
@@ -1250,7 +1475,7 @@ const D=[
    "Kayani Bakery Pune",
    "Marzorin MG Road Pune"
   ],
-  "plan": "Try for Shrewsbury biscuits early on a trading day, then walk towards MG Road for sandwiches and the old shopfronts. Check bakery hours, especially on Sunday.",
+  "plan": "Try for Shrewsbury biscuits early on a trading day, then walk towards MG Road for sandwiches and the old shopfronts. Kayani closes on Sundays.",
   "r": [
    "University Road → Pune Station → East Street. Park in Camp and walk.",
    "145 → Pune Station Depot. Auto to East Street. Walk to MG Road and return by auto to the station.",
@@ -1282,6 +1507,18 @@ const D=[
   "features": [
    null,
    null
+  ],
+  "hours": [
+   {
+    "time": "7:30 am–1 pm · 3:30–7 pm · Closed Sun",
+    "note": "Popular items can sell out early.",
+    "url": "https://www.kayanibakerypune.com/contact"
+   },
+   {
+    "time": "8:30 am–10 pm",
+    "note": "Daily at the MG Road outlet.",
+    "url": "https://marzorin.com/contacts/"
+   }
   ]
  },
  {
@@ -1341,6 +1578,18 @@ const D=[
    {
     "tags": "bpr",
     "tip": "Take a book to a shaded bench away from the play area. Choose a weekday outside flower shows."
+   }
+  ],
+  "hours": [
+   {
+    "time": "9:30 am–12:30 pm · 3–6 pm",
+    "note": "Closed Tuesdays and public holidays. Confirm security restrictions.",
+    "url": "https://www.trawell.in/maharashtra/pune/national-war-memorial-museum"
+   },
+   {
+    "time": "About 9 am–5:30 pm",
+    "note": "Special events may change admission.",
+    "url": "https://puneripages.in/empress-garden-pune-timings-entry-fee-flower-show/"
    }
   ]
  },
@@ -1403,6 +1652,18 @@ const D=[
     "tags": "bp",
     "tip": "Follow the paths by the stream during opening hours. Seating is limited, so plan a walking break."
    }
+  ],
+  "hours": [
+   {
+    "time": "About 6 am–9 pm",
+    "note": "Confirm any midday garden closure at the gate.",
+    "url": "https://heypune.in/places-to-visit-in-pune/bund-garden/"
+   },
+   {
+    "time": "6–9 am · 3–6 pm",
+    "note": "The park shuts between sessions.",
+    "url": "https://heypune.in/places-to-visit-in-pune/osho-teerth-park/"
+   }
   ]
  },
  {
@@ -1452,6 +1713,13 @@ const D=[
     "tags": "bp",
     "tip": "After the galleries, walk the grounds. Allow quiet time around the memorials."
    }
+  ],
+  "hours": [
+   {
+    "time": "9 am–5:30 pm",
+    "note": "Check for a lunch break around 12:30–1:30 pm.",
+    "url": "https://www.vitshotels.com/m/blogs/aga-khan-palace.html"
+   }
   ]
  },
  {
@@ -1471,7 +1739,7 @@ const D=[
    "Darshan Museum Pune",
    "Tribal Cultural Museum Pune"
   ],
-  "plan": "Reserve a language slot for the Sadhu Vaswani presentation. Continue to the tribal museum for masks, textiles and tools. Confirm both are open on your date.",
+  "plan": "Reserve a language slot for the Sadhu Vaswani presentation. Continue to the tribal museum for masks, textiles and tools. Avoid Thursdays and government holidays for this pairing.",
   "r": [
    "Sassoon Road → Sadhu Vaswani Chowk → Queens Garden Road.",
    "145 → Pune Station. Walk or auto to Darshan, then auto to the tribal museum.",
@@ -1507,6 +1775,18 @@ const D=[
   "features": [
    null,
    null
+  ],
+  "hours": [
+   {
+    "time": "10 am–5 pm · Closed Thu",
+    "note": "Shows run on the hour. Check the last start time and language.",
+    "url": "https://www.sadhuvaswani.org/darshan-museum"
+   },
+   {
+    "time": "10:30 am–5:30 pm",
+    "note": "Closed on government holidays. The institute lists all seven days. Confirm weekends before travelling.",
+    "url": "https://trti.maharashtra.gov.in/page/about-museum"
+   }
   ]
  },
  {
@@ -1569,6 +1849,18 @@ const D=[
     "tags": "b",
     "tip": ""
    }
+  ],
+  "hours": [
+   {
+    "time": "7 am–8 pm",
+    "note": "Check interior access before a late visit.",
+    "url": "https://yometro.com/travel-guide/attraction-shinde-chhatri-pune"
+   },
+   {
+    "time": "Darshan 4:30–5 am · 7:30–8 am",
+    "note": "Later sessions run 8:30–11:55 am, 12:30–1:10 pm, 4:30–6:30 pm, 7–8 pm and 8:30–8:45 pm. Balaji shrine times differ.",
+    "url": "https://www.iskconpune.com/deities-timing/"
+   }
   ]
  },
  {
@@ -1624,6 +1916,18 @@ const D=[
   "features": [
    null,
    null
+  ],
+  "hours": [
+   {
+    "time": "8 am–4 pm",
+    "note": "Daily visitor hours.",
+    "url": "https://www.ww1cemeteries.com/ind-kirkee-war-cemetery.html"
+   },
+   {
+    "time": "10:30 am–5:30 pm",
+    "note": "Closed Sundays, first and third Saturdays and government holidays. Get tickets at the department office.",
+    "url": "https://www.dcpune.ac.in/Museums.html"
+   }
   ]
  },
  {
@@ -1679,6 +1983,18 @@ const D=[
   "features": [
    null,
    null
+  ],
+  "hours": [
+   {
+    "time": "10 am–6 pm",
+    "note": "Ticket window closes at 5 pm. The park advertises daily opening but still lists Monday maintenance on some pages. Check Mondays.",
+    "url": "https://www.pcsciencepark.org/enquiry.php"
+   },
+   {
+    "time": "Tickets 10 am–5 pm",
+    "note": "Entry by show slot. Check the current timetable, especially on Mondays.",
+    "url": "https://www.pcsciencepark.org/science-show.php"
+   }
   ]
  },
  {
@@ -1740,6 +2056,18 @@ const D=[
     "tags": "b",
     "tip": "Go for reflections on the water before dusk."
    }
+  ],
+  "hours": [
+   {
+    "time": "11 am–5:30 pm",
+    "note": "Public garden hours. Morning walkers may have separate access.",
+    "url": "https://www.top-rated.online/cities/Pimpri-Chinchwad/place/p/2249993/Durga%2BTekdi"
+   },
+   {
+    "time": "6–9 am · noon–7 pm",
+    "note": "Check which session allows general visitors. Boating hours differ.",
+    "url": ""
+   }
   ]
  },
  {
@@ -1797,6 +2125,18 @@ const D=[
     "tip": ""
    },
    null
+  ],
+  "hours": [
+   {
+    "time": "6 am–9 pm",
+    "note": "Pilgrimage days can change darshan times.",
+    "url": "https://www.waze.com/live-map/directions/in/mh/dehu/sant-tukaram-maharaj-gatha-mandir?to=place.ChIJB8N07sC2wjsRAm-zr32FTVU"
+   },
+   {
+    "time": "6 am–9 pm",
+    "note": "Allow extra time during the Wari.",
+    "url": "https://temple.yatradham.org/temple/sant-dnyaneshwar-maharaj-samadhi-mandir"
+   }
   ]
  },
  {
@@ -1857,6 +2197,18 @@ const D=[
    {
     "tags": "b",
     "tip": ""
+   }
+  ],
+  "hours": [
+   {
+    "time": "9 am–6 pm",
+    "note": "Allow time for the climb before last entry.",
+    "url": "https://www.tripadvisor.in/Attraction_Review-g1156430-d4088538-Reviews-Bhaja_Caves-Khandala_Lonavala_Pune_District_Maharashtra.html"
+   },
+   {
+    "time": "9 am–5:30 pm or sunset",
+    "note": "The earlier cutoff applies to the caves. The adjacent temple runs separately.",
+    "url": "https://indiaculture.gov.in/sites/default/files/acts_rules/TheAncientMonumentsandArchaeologicalSitesandRemainsRules1959_20.03.2018.pdf#page=14"
    }
   ]
  },
@@ -1919,6 +2271,18 @@ const D=[
     "tags": "b",
     "tip": "Visit for the evening light. This roadside stretch can be noisy."
    }
+  ],
+  "hours": [
+   {
+    "time": "About 6 am–6 pm",
+    "note": "Vehicle cutoffs and forest orders can change. Descend before dark.",
+    "url": "https://www.fortjadhavgadh.com/blogs/sinhagad-fort-guide/"
+   },
+   {
+    "time": "About 9 am–9 pm",
+    "note": "Chowpatty only. Leave before dark and follow local restrictions.",
+    "url": "https://heypune.in/places-to-visit-in-pune/khadakwasla-dam/"
+   }
   ]
  },
  {
@@ -1967,6 +2331,13 @@ const D=[
    {
     "tags": "b",
     "tip": ""
+   }
+  ],
+  "hours": [
+   {
+    "time": "About 9 am–5 pm",
+    "note": "The gate can shut earlier in heavy rain. Start the descent well before closing.",
+    "url": ""
    }
   ]
  },
@@ -2025,6 +2396,18 @@ const D=[
    {
     "tags": "b",
     "tip": ""
+   }
+  ],
+  "hours": [
+   {
+    "time": "Daylight suggested",
+    "note": "No confirmed hours for the public viewpoint. Lake access changes with water levels.",
+    "url": ""
+   },
+   {
+    "time": "About 6 am–6 pm",
+    "note": "Check visibility and road access.",
+    "url": "https://www.trawell.in/maharashtra/lonavala/rajmachi-point"
    }
   ]
  },
@@ -2085,6 +2468,18 @@ const D=[
     "tags": "b",
     "tip": ""
    }
+  ],
+  "hours": [
+   {
+    "time": "Daylight suggested",
+    "note": "Public viewpoints have no shared schedule. Private resorts set their own entry times.",
+    "url": ""
+   },
+   {
+    "time": "Daylight suggested",
+    "note": "This is a road through the pass. Check diversions and weather closures.",
+    "url": ""
+   }
   ]
  },
  {
@@ -2130,6 +2525,13 @@ const D=[
    {
     "tags": "bp",
     "tip": "Take a slow backwater break at a public viewpoint in daylight. Pack your water and take litter home."
+   }
+  ],
+  "hours": [
+   {
+    "time": "Daylight suggested",
+    "note": "Boating has a separate timetable. Confirm the last departure with the operator.",
+    "url": ""
    }
   ]
  },
@@ -2190,6 +2592,18 @@ const D=[
    {
     "tags": "b",
     "tip": ""
+   }
+  ],
+  "hours": [
+   {
+    "time": "About 7 am–7 pm",
+    "note": "Check evening access with the temple in Saswad.",
+    "url": "https://temple.yatradham.org/temple/sangameshwar-temple-pune"
+   },
+   {
+    "time": "5 am–9 pm",
+    "note": "General darshan may start later after the morning aarti.",
+    "url": "https://gokshetra.com/khandoba-temple-darshan-guide/"
    }
   ]
  },
@@ -2255,6 +2669,18 @@ const D=[
     "tags": "b",
     "tip": ""
    }
+  ],
+  "hours": [
+   {
+    "time": "About 7 am–6 pm",
+    "note": "Allow time for the climb and return before closing.",
+    "url": "https://punetourism.co.in/shivneri-fort-pune"
+   },
+   {
+    "time": "Sunrise–sunset",
+    "note": "Access follows the cave gate. Leave time for the steps.",
+    "url": "https://www.punetourism.org/astavinayak/lenyadri"
+   }
   ]
  },
  {
@@ -2303,6 +2729,13 @@ const D=[
    {
     "tags": "b",
     "tip": ""
+   }
+  ],
+  "hours": [
+   {
+    "time": "About 5 am–9:30 pm",
+    "note": "Rituals interrupt darshan. Check the current pass and queue cutoff before leaving.",
+    "url": ""
    }
   ]
  },
@@ -2353,6 +2786,13 @@ const D=[
     "tags": "b",
     "tip": ""
    }
+  ],
+  "hours": [
+   {
+    "time": "Daylight trek suggested",
+    "note": "No confirmed gate hours. Check forest orders and start early enough to descend before dark.",
+    "url": ""
+   }
   ]
  },
  {
@@ -2401,6 +2841,13 @@ const D=[
    {
     "tags": "b",
     "tip": ""
+   }
+  ],
+  "hours": [
+   {
+    "time": "About 8 am–5 pm",
+    "note": "Listings vary. Confirm trail access at Velhe and leave time to descend.",
+    "url": ""
    }
   ]
  },
@@ -2462,6 +2909,18 @@ const D=[
    {
     "tags": "b",
     "tip": ""
+   }
+  ],
+  "hours": [
+   {
+    "time": "About 9 am–5 pm",
+    "note": "Check the trail cutoff locally. Rain restrictions can supersede these times.",
+    "url": "https://www.trawell.in/itineraries/pune/one-day-trip/tikona-fort-tung-fort"
+   },
+   {
+    "time": "Daylight suggested",
+    "note": "No common schedule for public viewpoints. Camps have separate check-in times.",
+    "url": ""
    }
   ]
  },
@@ -2550,6 +3009,28 @@ const D=[
     "tags": "b",
     "tip": ""
    }
+  ],
+  "hours": [
+   {
+    "time": "Station operates 24 hours",
+    "note": "Exterior view only. Heritage tours and platform access have separate rules.",
+    "url": "https://www.mumbaimetrotimes.com/places/chhatrapati-shivaji-maharaj-terminus/"
+   },
+   {
+    "time": "Public promenade · no fixed gate",
+    "note": "Aim for sunset. Follow temporary police restrictions.",
+    "url": ""
+   },
+   {
+    "time": "Public plaza · no fixed gate",
+    "note": "Ferries run in daylight. Check the last sailing and return at the jetty.",
+    "url": ""
+   },
+   {
+    "time": "9 am–5 pm · Closed Mon",
+    "note": "Allow time for the ferry each way. Services depend on sea conditions.",
+    "url": "https://www.asi.nic.in/pages/WorldHeritageElephantaCaves"
+   }
   ]
  },
  {
@@ -2624,6 +3105,23 @@ const D=[
    {
     "tags": "b",
     "tip": ""
+   }
+  ],
+  "hours": [
+   {
+    "time": "About 6 am–6 pm",
+    "note": "Go in daylight and follow the plateau access signs.",
+    "url": "https://mahabaleshwartourism.in/tableland-mahabaleshwar"
+   },
+   {
+    "time": "8 am–8 pm",
+    "note": "Boating may end much earlier than lakeside access.",
+    "url": "https://mahabaleshwartourism.in/venna-lake-mahabaleshwar"
+   },
+   {
+    "time": "6 am–6 pm",
+    "note": "Check visibility before travelling to the viewpoint.",
+    "url": "https://www.trawell.in/itineraries/pune/5-day-trip/mahabaleshwar-panchgani-satara-in-5-days"
    }
   ]
  },
@@ -2700,6 +3198,23 @@ const D=[
     "tags": "b",
     "tip": ""
    }
+  ],
+  "hours": [
+   {
+    "time": "Plan for 8 am–6 pm",
+    "note": "The monument is often listed as 6 am–9:30 pm. Confirm early or evening access.",
+    "url": "https://chhsambhajinagar.in/heritagedetailpages/bibi.php"
+   },
+   {
+    "time": "Sunrise–sunset · Closed Tue",
+    "note": "Arrive early for the more distant caves.",
+    "url": "https://asi.nic.in/pages/WorldHeritageElloraCaves"
+   },
+   {
+    "time": "9 am–5 pm · Closed Mon",
+    "note": "Allow extra time for the shuttle from the parking area.",
+    "url": "https://www.asi.nic.in/pages/WorldHeritageAjantaCaves"
+   }
   ]
  },
  {
@@ -2759,6 +3274,18 @@ const D=[
    {
     "tags": "b",
     "tip": ""
+   }
+  ],
+  "hours": [
+   {
+    "time": "About 6 am–6 pm",
+    "note": "Plan the return walk in daylight.",
+    "url": "https://www.trawell.in/itineraries/matheran/one-day-trip/must-visit-places-in-matheran"
+   },
+   {
+    "time": "Daylight suggested",
+    "note": "No reliable gate time. Leave before dusk for the walk back.",
+    "url": ""
    }
   ]
  },
@@ -2820,6 +3347,18 @@ const D=[
     "tags": "b",
     "tip": ""
    }
+  ],
+  "hours": [
+   {
+    "time": "Seasonal · timed entry",
+    "note": "The 2026 flower season has ended. Previous slots were 7–11 am, 11 am–3 pm and 3–6 pm. Check the next season before booking.",
+    "url": "https://kas.ind.in/"
+   },
+   {
+    "time": "Daylight suggested",
+    "note": "Confirm lake access separately. Plateau bookings do not set lake hours.",
+    "url": ""
+   }
   ]
  },
  {
@@ -2877,6 +3416,18 @@ const D=[
    {
     "tags": "b",
     "tip": ""
+   }
+  ],
+  "hours": [
+   {
+    "time": "9 am–6 pm",
+    "note": "Check access at Pachad before continuing to the fort.",
+    "url": ""
+   },
+   {
+    "time": "Ropeway 8 am–5 pm",
+    "note": "Confirm the last descent before going up. Wind and queues can affect operations.",
+    "url": "https://raigadropeway.com/ropeway_riding.html"
    }
   ]
  },
@@ -2950,6 +3501,23 @@ const D=[
    {
     "tags": "b",
     "tip": ""
+   }
+  ],
+  "hours": [
+   {
+    "time": "4:40 am–10:30 pm",
+    "note": "Temple doors. Puja and aarti can interrupt close darshan.",
+    "url": "https://ambabai.com/rituals.html"
+   },
+   {
+    "time": "9 am–1 pm · 2:30–6 pm · Closed Mon",
+    "note": "Confirm the afternoon session before heading over.",
+    "url": "https://discoverkolhapur.com/places/newpalace"
+   },
+   {
+    "time": "About 6 am–6:30 pm",
+    "note": "Individual monuments on the plateau can close earlier.",
+    "url": "https://ekolhapur.com/tourism/forts-and-palaces/museums-art-galleries-and-memorials-kolhapur-district/"
    }
   ]
  },
@@ -3025,6 +3593,23 @@ const D=[
     "tags": "b",
     "tip": ""
    }
+  ],
+  "hours": [
+   {
+    "time": "8 am–6 pm",
+    "note": "The lighthouse has a separate, shorter visiting window.",
+    "url": "https://wanderlog.com/place/details/6745/ratna-durga"
+   },
+   {
+    "time": "Daylight suggested",
+    "note": "No confirmed beach gate times. Check tides and posted restrictions.",
+    "url": ""
+   },
+   {
+    "time": "5 am–9 pm",
+    "note": "Allow time for temple rituals.",
+    "url": "https://ganpatipule.co.in/Eng/Home"
+   }
   ]
  },
  {
@@ -3085,6 +3670,18 @@ const D=[
    {
     "tags": "bp",
     "tip": "Leave the busy stretch by the activity operators for a slow walk along the public beach in daylight."
+   }
+  ],
+  "hours": [
+   {
+    "time": "About 8 am–5:30 pm",
+    "note": "Access depends on boat service. Confirm the last return and monsoon closure before sailing.",
+    "url": "https://sd2.tourism.gov.in/DocumentRepoFiles/MasterPlan/MP0fdaff75-37f8-4264-a7ac-41ef28eee897.pdf#page=78"
+   },
+   {
+    "time": "Daylight suggested",
+    "note": "Beach access depends on local orders. Check water activity times with the operator.",
+    "url": ""
    }
   ]
  },
@@ -3154,6 +3751,23 @@ const D=[
     "tip": ""
    },
    null
+  ],
+  "hours": [
+   {
+    "time": "Public ghat · no fixed gate",
+    "note": "Go in daylight. Pilgrimage crowds can change access.",
+    "url": ""
+   },
+   {
+    "time": "About 5:30 am–10 pm",
+    "note": "Confirm which gate is open before arriving.",
+    "url": "https://temple.yatradham.org/temple/kalaram-temple"
+   },
+   {
+    "time": "Darshan closed 5 Dec 2026–31 Jan 2027",
+    "note": "Confirm reopening and the new visiting hours with the trust.",
+    "url": "https://www.trimbakeshwartrust.com/news_feed_grid"
+   }
   ]
  },
  {
@@ -3209,6 +3823,18 @@ const D=[
   "features": [
    null,
    null
+  ],
+  "hours": [
+   {
+    "time": "Temple opens 4:45 am · final aarti 10 pm",
+    "note": "Samadhi Mandir darshan starts at 6:25 am. Follow the entry time on your pass.",
+    "url": "https://sai.org.in/"
+   },
+   {
+    "time": "Plan for 5 am–10 pm",
+    "note": "Published hours differ. Confirm late-night darshan and oil offering times separately.",
+    "url": "https://www.shanishingnapurtemple.com/contact"
+   }
   ]
  },
  {
@@ -3256,6 +3882,13 @@ const D=[
    {
     "tags": "b",
     "tip": ""
+   }
+  ],
+  "hours": [
+   {
+    "time": "Moharli core · Closed Tue",
+    "note": "Nov–Feb 6:30–10:30 am and 2–6 pm. Oct and Mar–Apr 6–10 am and 2:30–6:30 pm. May–Jun 5:30–9:30 am and 3–7 pm. Core closed Jul–Sep. Buffer gates close Wednesdays. Follow your permit.",
+    "url": "https://mytadoba.mahaforest.gov.in/touristhub-wildlifesafaris"
    }
   ]
  },
@@ -3316,6 +3949,23 @@ const D=[
    null,
    null,
    null
+  ],
+  "hours": [
+   {
+    "time": "Tue–Sat 7 am–6 pm",
+    "note": "Closed Mondays. Sunday 7 am–3 pm. Go early before the misal sells out.",
+    "url": "https://abdullahsayyed.in/bedekar-misal-pune/"
+   },
+   {
+    "time": "9 am–8:30 pm",
+    "note": "Monday closes at 6 pm. Bajirao Road branch only.",
+    "url": ""
+   },
+   {
+    "time": "About 11 am–11 pm",
+    "note": "Check the last order at the Sadashiv Peth outlet.",
+    "url": ""
+   }
   ]
  },
  {
@@ -3359,6 +4009,13 @@ const D=[
   "temple": false,
   "features": [
    null
+  ],
+  "hours": [
+   {
+    "time": "8 am–midnight",
+    "note": "Koregaon Park branch.",
+    "url": "https://germanbakeryindia.com/"
+   }
   ]
  },
  {
@@ -3402,6 +4059,13 @@ const D=[
   "temple": false,
   "features": [
    null
+  ],
+  "hours": [
+   {
+    "time": "Hours vary by venue",
+    "note": "Choose a restaurant first and check its last order time.",
+    "url": ""
+   }
   ]
  },
  {
@@ -3447,6 +4111,13 @@ const D=[
   "temple": false,
   "features": [
    null
+  ],
+  "hours": [
+   {
+    "time": "10 am–7 pm",
+    "note": "Open daily. Confirm last entry.",
+    "url": "https://www.bladesofglorymuseum.com/plan-your-visit"
+   }
   ]
  },
  {
@@ -3504,6 +4175,18 @@ const D=[
   "features": [
    null,
    null
+  ],
+  "hours": [
+   {
+    "time": "6 am–1 pm · 2–10 pm",
+    "note": "Allow for a pause during temple rituals.",
+    "url": "https://www.temple-guide.com/maharashtra/theur-chintamani/"
+   },
+   {
+    "time": "5 am–10 pm",
+    "note": "Check for a midday puja break.",
+    "url": "https://ashtavinayak.in/ranjangaon-mahaganpati-ganpati-ashtavinayak.php"
+   }
   ]
  },
  {
@@ -3553,6 +4236,13 @@ const D=[
     "tags": "b",
     "tip": ""
    }
+  ],
+  "hours": [
+   {
+    "time": "Daylight trek suggested",
+    "note": "Check rain closures before departure. Start early and leave the forest before 6 pm.",
+    "url": "https://theinvincibleindia.in/visapur-fort-guide/"
+   }
   ]
  },
  {
@@ -3601,6 +4291,13 @@ const D=[
    {
     "tags": "b",
     "tip": ""
+   }
+  ],
+  "hours": [
+   {
+    "time": "Daylight trek suggested",
+    "note": "No confirmed gate hours. Verify access in Peth Shahapur before climbing.",
+    "url": ""
    }
   ]
  },
@@ -3676,6 +4373,23 @@ const D=[
     "tags": "b",
     "tip": ""
    }
+  ],
+  "hours": [
+   {
+    "time": "Daylight suggested",
+    "note": "Beach access and fort crossings have separate restrictions. Check tides.",
+    "url": ""
+   },
+   {
+    "time": "About 9 am–5:30 pm",
+    "note": "Access depends on tides and local permissions. Confirm a safe return window at the jetty.",
+    "url": ""
+   },
+   {
+    "time": "About 9 am–5 pm",
+    "note": "The last boat may leave by 4:30 pm or earlier. Verify both sailings at Rajapuri.",
+    "url": "https://navimumbai.com/murud-janjira-fort-guide/"
+   }
   ]
  },
  {
@@ -3749,6 +4463,23 @@ const D=[
     "tags": "b",
     "tip": ""
    }
+  ],
+  "hours": [
+   {
+    "time": "Daylight suggested",
+    "note": "No common gate time for Arthur Lake viewpoints. Boat schedules vary.",
+    "url": ""
+   },
+   {
+    "time": "About 7 am–6:30 pm",
+    "note": "Check local orders. Rain or high water can shut the viewpoint.",
+    "url": "https://goplanready.com/randha-falls-bhandardara/"
+   },
+   {
+    "time": "Daylight trek suggested",
+    "note": "Aim to reach Bari around sunrise. Check trail restrictions and leave time to descend.",
+    "url": "https://indiahikes.com/documented-trek/kalsubai-peak-trek"
+   }
   ]
  },
  {
@@ -3805,6 +4536,18 @@ const D=[
    {
     "tags": "b",
     "tip": ""
+   }
+  ],
+  "hours": [
+   {
+    "time": "Darshan 6–10:45 am · 11:15 am–4:30 pm · 5–11:15 pm",
+    "note": "The Namdev Payari door opens at 4 am for rituals. Check Ekadashi arrangements.",
+    "url": "https://vitthalrukminimandir.org/daily_schedule.php"
+   },
+   {
+    "time": "Public ghat · daylight suggested",
+    "note": "Crowd controls and river levels may limit access.",
+    "url": ""
    }
   ]
  },
@@ -3863,6 +4606,18 @@ const D=[
    {
     "tags": "b",
     "tip": ""
+   }
+  ],
+  "hours": [
+   {
+    "time": "Public promenade · no fixed gate",
+    "note": "Plan a sunset walk. Bandra Fort has separate hours.",
+    "url": ""
+   },
+   {
+    "time": "Daylight suggested",
+    "note": "Public beach. Check tide and police notices before an evening visit.",
+    "url": ""
    }
   ]
  },
@@ -3923,6 +4678,18 @@ const D=[
     "tip": "Pause in the courtyard on a non-festival morning, outside the main worship times."
    },
    null
+  ],
+  "hours": [
+   {
+    "time": "6 am–1 pm · 4–10 pm",
+    "note": "Shaniwar Peth shrine. Check festival hours.",
+    "url": ""
+   },
+   {
+    "time": "7:30 am–1 pm · 3:30–10 pm",
+    "note": "Navratri hours may differ.",
+    "url": ""
+   }
   ]
  },
  {
@@ -3980,6 +4747,18 @@ const D=[
     "tip": "Stop for a quiet moment away from Karve Road before continuing the walk."
    },
    null
+  ],
+  "hours": [
+   {
+    "time": "5:30 am–10 pm",
+    "note": "",
+    "url": "https://templesindia.org/temple/mruthyunjayeshwar-mandir"
+   },
+   {
+    "time": "About 7 am–7 pm",
+    "note": "Evening listings differ. Confirm late darshan before setting out.",
+    "url": ""
+   }
   ]
  },
  {
@@ -4027,6 +4806,13 @@ const D=[
    {
     "tags": "b",
     "tip": ""
+   }
+  ],
+  "hours": [
+   {
+    "time": "Campus 7 am–8:30 pm",
+    "note": "Murti darshan 7–10:30 am and 11:15 am–noon. Evening darshan usually starts at 4 pm. Check the daily ritual breaks.",
+    "url": "https://www.baps.org/pune/"
    }
   ]
  },
@@ -4087,6 +4873,18 @@ const D=[
     "tip": ""
    },
    null
+  ],
+  "hours": [
+   {
+    "time": "5 am–8 pm",
+    "note": "Darshan can pause for rituals and offerings.",
+    "url": "https://www.hoteldekho.com/attractions/shri-balaji-mandir-in-pune"
+   },
+   {
+    "time": "6 am–11 pm",
+    "note": "Thursdays from 4 am. Allow for full-moon and Thursday rituals.",
+    "url": ""
+   }
   ]
  },
  {
@@ -4149,6 +4947,18 @@ const D=[
     "tags": "b",
     "tip": ""
    }
+  ],
+  "hours": [
+   {
+    "time": "7 am–5 pm",
+    "note": "Sunday break from noon to 1 pm.",
+    "url": ""
+   },
+   {
+    "time": "5 am–8 pm",
+    "note": "Monday 4 am–9 pm. Confirm evening access before the hill drive.",
+    "url": ""
+   }
   ]
  },
  {
@@ -4196,6 +5006,13 @@ const D=[
   "temple": true,
   "features": [
    null
+  ],
+  "hours": [
+   {
+    "time": "About 5 am–10:30 pm",
+    "note": "Check the midday offering break and festival schedule.",
+    "url": ""
+   }
   ]
  },
  {
@@ -4243,6 +5060,13 @@ const D=[
   "temple": true,
   "features": [
    null
+  ],
+  "hours": [
+   {
+    "time": "About 5:30 am–9:30 pm",
+    "note": "Allow extra time for the approach to the shrine.",
+    "url": "https://www.ashtavinayak.in/siddhatek-siddhivinayak-ganpati-ashtavinayak.php"
+   }
   ]
  },
  {
@@ -4292,6 +5116,13 @@ const D=[
    {
     "tags": "b",
     "tip": ""
+   }
+  ],
+  "hours": [
+   {
+    "time": "5 am–11 pm",
+    "note": "Festival queues may affect last admission.",
+    "url": "https://www.bhaktibharat.com/en/mandir/vighneshwar-temple-ozar"
    }
   ]
  },
@@ -4350,6 +5181,18 @@ const D=[
   "features": [
    null,
    null
+  ],
+  "hours": [
+   {
+    "time": "About 5:30 am–9 pm",
+    "note": "Evening hours vary by listing. Confirm late visits.",
+    "url": "https://www.ashtavinayak.in/mahad-varadvinayak-ganpati-ashtavinayak.php"
+   },
+   {
+    "time": "About 5:30 am–10 pm",
+    "note": "Check aarti breaks before joining the queue.",
+    "url": "https://www.ashtavinayak.in/pali-ballaleshwar-ganpati-ashtavinayak.php"
+   }
   ]
  },
  {
@@ -4406,6 +5249,18 @@ const D=[
   "features": [
    null,
    null
+  ],
+  "hours": [
+   {
+    "time": "Wed–Mon 6 am–noon · 12:30–7 pm · 7:10–7:20 pm · 8–9:50 pm",
+    "note": "Tuesday darshan 3:15–4:45 am, 5:30 am–noon, 12:30–7 pm, 7:10–8:45 pm and 10:10–11:30 pm. Chaturthi follows a special schedule.",
+    "url": "https://www.siddhivinayak.org/temple-schedule/"
+   },
+   {
+    "time": "6 am–10 pm",
+    "note": "Darshan pauses for aarti and offerings. Confirm Navratri timings.",
+    "url": "https://www.mahalakshmi-temple.com/darshan"
+   }
   ]
  },
  {
@@ -4457,7 +5312,14 @@ const D=[
   "famous": false,
   "dest": "Pagdandi Bookstore and Coffee Regent Plaza Baner Pashan Link Road, Pune, Maharashtra",
   "temple": false,
-  "shortCost": "Café order"
+  "shortCost": "Café order",
+  "hours": [
+   {
+    "time": "10:30 am–8:30 pm · Closed Mon",
+    "note": "Check the event calendar before settling in to read.",
+    "url": "https://pagdandi.org/aboutus/"
+   }
+  ]
  },
  {
   "i": 75,
@@ -4510,7 +5372,14 @@ const D=[
   "famous": false,
   "dest": "Tessori Cafe Coworking Whispering Winds Phase 1 Pashan, Pune, Maharashtra",
   "temple": false,
-  "shortCost": "Order or ₹90/h"
+  "shortCost": "Order or ₹90/h",
+  "hours": [
+   {
+    "time": "10 am–10 pm · Closed Mon",
+    "note": "Confirm desk availability for longer sessions.",
+    "url": "https://tessori.in/contact"
+   }
+  ]
  },
  {
   "i": 76,
@@ -4561,7 +5430,14 @@ const D=[
   "famous": false,
   "dest": "Kamala Nehru Park Lane 11 Erandwane Deccan Gymkhana, Pune, Maharashtra",
   "temple": false,
-  "shortCost": "Free entry"
+  "shortCost": "Free entry",
+  "hours": [
+   {
+    "time": "6–11 am · 4–8:30 pm",
+    "note": "Evening closing varies by listing. Check the board at the entrance.",
+    "url": "https://www.trawell.in/maharashtra/pune/kamala-nehru-park"
+   }
+  ]
  },
  {
   "i": 77,
@@ -4615,7 +5491,14 @@ const D=[
   "famous": false,
   "dest": "Waari Book Cafe Daulat Estate Kothrud, Pune, Maharashtra",
   "temple": false,
-  "shortCost": "About ₹70 to start"
+  "shortCost": "About ₹70 to start",
+  "hours": [
+   {
+    "time": "9 am–5 am next day",
+    "note": "Confirm overnight seating and last orders before going late.",
+    "url": "https://www.waaribookcafe.in/mapview/18-506369/73-8210296"
+   }
+  ]
  },
  {
   "i": 78,
@@ -4666,7 +5549,14 @@ const D=[
   "famous": false,
   "dest": "Coffee Nation Aundh Sahil Park Sanewadi, Pune, Maharashtra",
   "temple": false,
-  "shortCost": "Café order"
+  "shortCost": "Café order",
+  "hours": [
+   {
+    "time": "9 am–11:30 pm",
+    "note": "Aundh branch. Ask about last orders.",
+    "url": "https://indiarestros.com/r/coffee-nation-aundh-697ch7py85"
+   }
+  ]
  },
  {
   "i": 79,
@@ -4716,7 +5606,14 @@ const D=[
   "famous": false,
   "dest": "Chittaranjan Vatika Model Colony, Pune, Maharashtra",
   "temple": false,
-  "shortCost": "Free entry"
+  "shortCost": "Free entry",
+  "hours": [
+   {
+    "time": "6–11 am · 4–8:30 pm",
+    "note": "Check the evening gate time on arrival.",
+    "url": "https://punediary.com/gardens/chittaranjan-vatika/"
+   }
+  ]
  },
  {
   "i": 80,
@@ -4769,7 +5666,14 @@ const D=[
   "famous": false,
   "dest": "Mauji Time Cafe and Spaces 11 Sahajeevan Society Bhosale Nagar, Pune, Maharashtra",
   "temple": false,
-  "shortCost": "From ₹210/h"
+  "shortCost": "From ₹210/h",
+  "hours": [
+   {
+    "time": "9 am–9 pm",
+    "note": "The Pune café lists daily opening. Confirm event-day access.",
+    "url": "https://www.maujicafe.com/contact-us"
+   }
+  ]
  },
  {
   "i": 81,
@@ -4819,7 +5723,14 @@ const D=[
   "famous": false,
   "dest": "InCube Coworking Space Tejaswini Lane 2 Aundh, Pune, Maharashtra",
   "temple": false,
-  "shortCost": "About ₹300/day"
+  "shortCost": "About ₹300/day",
+  "hours": [
+   {
+    "time": "Mon–Sat 9 am–10 pm · Closed Sun",
+    "note": "Day passes can end earlier than building hours. Follow your booking.",
+    "url": ""
+   }
+  ]
  }
 ], $=id=>document.getElementById(id),names=['Pune & PCMC','Pune day trips','Maharashtra highlights','All areas'],modes=['2-wheeler','Bus','Train','Metro'],months='Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec'.split(' '),num=i=>String(i).padStart(2,'0'),fields=['query','mode','length','kind','month','state','fee'],key='pashan-guide-v1';
 let zone=0,visible=[],visited=new Set(),current=0,mag=1,dx=0,dy=0,view=0;
@@ -4839,7 +5750,7 @@ function clearFilters(){picks.clear();temples=false;famous=false;fields.forEach(
 function fits(d){let q=$('query').value.trim().toLowerCase(),m=$('mode').value,k=$('kind').value,t=$('length').value,s=$('state').value,h=+d.dur.split(' ')[0].split('–').pop(),a=$('month').value,[from,to]=d.season.split('–').map(x=>months.indexOf(x));return (!picks.size||d.features.some(isMatch))&&(!temples||d.temple)&&(!$('fee').value||entryType(d)===$('fee').value)&&(!famous||d.famous)&&(zone==3||zone==d.z)&&(!q||[d.title,d.area,d.plan,...d.stops,...d.desc,...d.tags,...d.features.map(searchTerms),d.temple?'temple mandir darshan':'',aliases[d.i],...d.r,num(d.i)].join(' ').toLowerCase().includes(q))&&(m===''||d.r[m]!='-')&&(!k||d.tags.includes(k))&&(t===''||+t==(d.z==2?3:h<=3?0:h<=6?1:2))&&(!s||(s=='todo'?statusOf(d)!='done':s==statusOf(d)))&&(!a||from<0||(+a-from+12)%12<=(to-from+12)%12)}
 function render(reset=false){let oldScroll=$('list').scrollTop;score();visible=D.filter(fits);if(picks.has('r')||picks.has('w')||picks.has('c'))visible.sort((a,b)=>Number(b.i>=74)-Number(a.i>=74));gallery();if(reset){mag=1;dx=dy=0;$('list').scrollTop=0}
 $('count').textContent=visible.length+' outings · '+sum(visible)+' stops';$('caption').textContent=names[zone];let m=$('mode').value;
-$('list').innerHTML=visible.map(d=>'<button class="item" id="row'+d.i+'" onmouseenter="focusPin('+d.i+')" onmouseleave="focusPin(0)" onclick="show('+d.i+')"><span class="num '+statusOf(d)+'">'+num(d.i)+'</span><span class="main"><small>'+d.area+' · '+d.dur+' · '+done(d)+'/'+d.stops.length+' visited</small><b>'+(d.famous?'<span class="star" aria-label="Famous">★</span> ':'')+d.title+'</b><span class="small">'+d.season+'　·　~'+d.km+' km one way</span> <span class="cost '+entryType(d)+'"> · '+entryLabel(d)+'</span>'+listTraits(d)+'<span class="modes">'+d.r.map((r,j)=>r=='-'?'':'<span class="tag '+(m==j&&m!==''?'active':'')+'">'+modes[j]+'</span>').join('')+'</span></span><span class="arrow">›</span></button>').join('')||'<p class="note">No outing matches all these filters here. <button class="link" onclick="switchZone(3)">Search all areas</button> or <button class="link" onclick="clearFilters()">reset filters</button>.</p>';if(!reset)$('list').scrollTop=oldScroll;draw()}
+$('list').innerHTML=visible.map(d=>'<button class="item" id="row'+d.i+'" onmouseenter="focusPin('+d.i+')" onmouseleave="focusPin(0)" onclick="show('+d.i+')"><span class="num '+statusOf(d)+'">'+num(d.i)+'</span><span class="main"><small>'+d.area+' · '+d.dur+' · '+done(d)+'/'+d.stops.length+' visited</small><b>'+(d.famous?'<span class="star" aria-label="Famous">★</span> ':'')+d.title+'</b><span class="small">'+d.season+'　·　~'+d.km+' km one way</span> <span class="cost '+entryType(d)+'"> · '+entryLabel(d)+'</span>'+listHours(d)+listTraits(d)+'<span class="modes">'+d.r.map((r,j)=>r=='-'?'':'<span class="tag '+(m==j&&m!==''?'active':'')+'">'+modes[j]+'</span>').join('')+'</span></span><span class="arrow">›</span></button>').join('')||'<p class="note">No outing matches all these filters here. <button class="link" onclick="switchZone(3)">Search all areas</button> or <button class="link" onclick="clearFilters()">reset filters</button>.</p>';if(!reset)$('list').scrollTop=oldScroll;draw()}
 for(let s of [...new Set(D.flatMap(d=>d.tags))].sort())$('kind').add(new Option(s,s));months.forEach((s,i)=>$('month').add(new Option('Best in '+s,i)));
 fields.forEach(k=>$(k).addEventListener('input',()=>render(true)));
 function toggleMap(){$('mapwrap').hidden=!$('mapwrap').hidden;$('visibility').textContent=$('mapwrap').hidden?'Show map':'Hide map';draw()}
@@ -4890,8 +5801,8 @@ function mark(i,j,on){let id=i+'-'+j;on?visited.add(id):visited.delete(id);save(
 function nextTrip(i,step){const a=view===0&&visible.length>1&&visible.some(d=>d.i===i)?visible:view===1?groups.flatMap(g=>g[2]).map(k=>D[k-1]):D;return a[(a.findIndex(d=>d.i===i)+step+a.length)%a.length].i}
 function show(i){
 let d=D[i-1],m=$('mode').value,links=[],legs=[],r=d.r;current=i;
-$('trail').textContent=num(i)+'  /  '+names[d.z];let text='<h2 id="triptitle">'+d.title+'</h2><div class="meta">'+d.area+' · '+d.dur+' · '+d.season+'</div>'+picture(i)+entryNotice(d)+'<p>'+d.plan+'</p><div class="row between"><b>Stops in order</b><small id="dc">'+done(d)+'/'+d.stops.length+' visited</small></div><p class="rates">Indicative Indian adult rates · Dec 2026. '+(d.i>=74?'Confirm opening hours, pricing and availability before leaving.':'General darshan excludes special passes and pujas. Check the latest gate rate before travelling.')+'</p>';
-text+=d.stops.map((s,j)=>'<div class="stop"><label><input type="checkbox" '+(visited.has(i+'-'+j)?'checked':'')+' onchange="mark('+i+','+j+',this.checked)"><span><strong>'+s+'</strong><small>'+d.desc[j]+'</small>'+showFeatures(d.features[j])+admission(d.fees[j])+'</span></label>'+A(gm+'search/?api=1&query='+enc(place(s,d)),'Map')+'</div>').join('');
+$('trail').textContent=num(i)+'  /  '+names[d.z];let text='<h2 id="triptitle">'+d.title+'</h2><div class="meta">'+d.area+' · '+d.dur+' · '+d.season+'</div>'+picture(i)+entryNotice(d)+'<p>'+d.plan+'</p><div class="row between"><b>Stops in order</b><small id="dc">'+done(d)+'/'+d.stops.length+' visited</small></div><p class="rates"><span class="howtime">Usual hours in IST · Dec 2026. Check Map for changes on holidays or before a late visit.</span>Indicative Indian adult rates. '+(d.i>=74?'Confirm pricing and availability.':'General darshan excludes special passes and pujas.')+'</p>';
+text+=d.stops.map((s,j)=>'<div class="stop"><label><input type="checkbox" '+(visited.has(i+'-'+j)?'checked':'')+' onchange="mark('+i+','+j+',this.checked)"><span><strong>'+s+'</strong>'+showHours(d.hours[j])+'<small>'+d.desc[j]+'</small>'+showFeatures(d.features[j])+admission(d.fees[j])+'</span></label>'+A(gm+'search/?api=1&query='+enc(place(s,d)),'Map')+'</div>').join('');
 text+=referenceLinks(d)+'<p class="note" style="margin-top:16px"><b>Before you go</b>'+d.prep+'</p><h3>Getting there from Pashan</h3><p class="small">About '+d.km+' km one way by road to the first area. Allow for transfers and a return journey.</p>';
 if(r[0]!='-')links.push(A(route(d.dest,'two-wheeler'),'2-wheeler route'));
 if(r[1]!='-'||r[3]!='-')links.push(A(route(d.dest,'transit'),'Transit search'));
