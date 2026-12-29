@@ -1,5 +1,7 @@
 # From Pashan
 
+[Open the guide](https://rajathrao2000.github.io/from-pashab/)
+
 A mobile-friendly guide to 144 places across Pune and Maharashtra, grouped into 81 outings from Pashan.
 
 - Explore the map or filter by travel mode, time, season, entry fee and interests.
@@ -7,6 +9,6 @@ A mobile-friendly guide to 144 places across Pune and Maharashtra, grouped into 
 - Check suggested routes, preparation tips and estimated costs before heading out.
 - Track visits, follow the Ashtavinayak checklist and move progress between devices with JSON backups.
 
-Open `index.html` in a browser. No build or sign-in is required. Progress stays in your browser. Google Drive backup needs separate setup.
+GitHub Pages serves `index.html` from the `gh-pages` branch. No build or sign-in is required. Progress stays in your browser. Google Drive backup needs separate setup.
 
 Confirm current fees, access and facilities before travelling. Photo credits and licences are in the guide.
