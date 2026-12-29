@@ -189,7 +189,7 @@ function clockLine(label){
 }
 function listHours(d){
  const h=d.hours[0];
- const exceptions={11:'Hours vary by day',24:'Multiple darshan sessions',52:'Seasonal safari slots',53:'Closed Mon · shorter hours Sun',62:'Three darshan sessions',73:'Darshan hours vary by day'};
+ const exceptions={11:'Mon–Wed and Fri 9 am–5 pm · Thu and weekends vary',52:'Seasonal safari slots',53:'Tue–Sat 7 am–6 pm · Sun 7 am–3 pm · Closed Mon',62:'6 am–11:15 pm with darshan breaks',73:'Darshan hours vary by day'};
  const label=exceptions[d.i]||h.time;
  return clockLine((d.hours.length>1?'First stop · ':'')+label)
 }
